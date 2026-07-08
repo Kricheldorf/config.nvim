@@ -55,7 +55,7 @@ return {
           vim.g.db_ui_use_nvim_notify = 1
         end,
         keys = {
-          { '<leader>Du', '<cmd>DBUIToggle<cr>', desc = 'Dadbod UI toggle' },
+          { '<leader>Do', '<cmd>DBUIToggle<cr>', desc = 'Dadbod UI open/toggle' },
           { '<leader>Df', '<cmd>DBUIFindBuffer<cr>', desc = 'Dadbod find buffer' },
           { '<leader>Dr', '<cmd>DBUIRenameBuffer<cr>', desc = 'Dadbod rename buffer' },
           { '<leader>Dq', '<cmd>DBUILastQueryInfo<cr>', desc = 'Dadbod last query' },

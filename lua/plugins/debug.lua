@@ -18,6 +18,7 @@ return {
     { '<leader>dL', function() require('dap').set_breakpoint(nil, nil, vim.fn.input 'Log point message: ') end, desc = 'Debug: Log Point' },
     { '<leader>dq', function() require('dap').list_breakpoints() end, desc = 'Debug: List Breakpoints (quickfix)' },
     { '<F7>', function() require('dap-view').toggle() end, desc = 'Debug: Toggle DAP View' },
+    { '<leader>do', function() require('dap-view').toggle() end, desc = 'Debug: UI open/toggle' },
     { '<leader>dr', function() require('dap').repl.open() end, desc = 'Debug: Open REPL' },
     { '<leader>dl', function() require('dap').run_last() end, desc = 'Debug: Run Last' },
     { '<leader>de', function() require('dap.ui.widgets').hover() end, mode = { 'n', 'v' }, desc = 'Debug: Eval under cursor' },

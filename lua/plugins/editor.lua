@@ -28,6 +28,10 @@ return {
       local oil = require 'oil'
       oil.setup {
         columns = { 'icon' },
+        lsp_file_methods = {
+          timeout_ms = 3000,
+          autosave_changes = true,
+        },
         keymaps = {
           ['<C-h>'] = false,
           ['<C-l>'] = false,

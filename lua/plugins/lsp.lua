@@ -56,9 +56,7 @@ return {
             })
           end
 
-          if client and client:supports_method('textDocument/inlayHint', event.buf) then
-            map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[T]oggle Inlay [H]ints')
-          end
+          -- inlay-hint toggle lives at `\H` (Snacks.toggle.inlay_hints) alongside other `\` toggles
         end,
       })
 

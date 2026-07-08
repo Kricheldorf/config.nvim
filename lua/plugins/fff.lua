@@ -6,6 +6,7 @@ return {
   -- workspace pulls fff-core's default `zlob` feature, which needs Zig. Scope to
   -- the plugin crate to skip that dependency.
   build = 'cargo build --release -p fff-nvim',
+  cmd = { 'FFFScan' },
   opts = {
     prompt_vim_mode = true,
   },

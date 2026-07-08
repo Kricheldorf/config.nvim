@@ -23,14 +23,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
   end,
 })
 
--- FIX: Trigger LSP rename when renaming files/dirs on Oil (double check if it's working)
-vim.api.nvim_create_autocmd('User', {
-  pattern = 'OilActionsPost',
-  callback = function(event)
-    if event.data.actions[1].type == 'move' then Snacks.rename.on_rename_file(event.data.actions[1].src_url, event.data.actions[1].dest_url) end
-  end,
-})
-
 -- highlight yank
 vim.api.nvim_create_autocmd('TextYankPost', {
   group = vim.api.nvim_create_augroup('highlight_yank', { clear = true }),
@@ -146,3 +138,34 @@ vim.api.nvim_create_user_command('LspRestart', function()
   end
   vim.defer_fn(vim.cmd.edit, 200)
 end, { desc = 'Restart LSP clients on current buffer' })
+
+-- Populate quickfix with a branch's diff (merge-base). `-U0` = no context, so hunk
+-- headers map cleanly to changed lines; one entry per hunk. Arg = base ref (default main).
+vim.api.nvim_create_user_command('DiffQF', function(opts)
+  local base = opts.args ~= '' and opts.args or 'main'
+  local lines = vim.fn.systemlist(('git diff --no-color --relative -U0 %s...HEAD'):format(base))
+  if vim.v.shell_error ~= 0 then
+    vim.notify(table.concat(lines, '\n'), vim.log.levels.ERROR)
+    return
+  end
+  local qf, file, cur = {}, nil, nil
+  for _, l in ipairs(lines) do
+    local newfile = l:match '^%+%+%+ b/(.*)'
+    if newfile then
+      file = newfile
+    elseif l:sub(1, 3) == '@@ ' then
+      cur = tonumber(l:match '^@@ %-%d+,?%d* %+(%d+)')
+    elseif cur and l:sub(1, 1) == '+' then
+      -- first added line of the hunk only; cur = nil disarms until next @@
+      table.insert(qf, { filename = file, lnum = cur, text = l:sub(2) })
+      cur = nil
+    end
+    -- '-' lines removed from new file: no lnum, skipped
+  end
+  vim.fn.setqflist(qf)
+  if #qf == 0 then
+    vim.notify('DiffQF: no changes vs ' .. base, vim.log.levels.WARN)
+  else
+    vim.cmd.copen()
+  end
+end, { nargs = '?', desc = 'Branch diff -> quickfix' })
