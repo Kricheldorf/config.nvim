@@ -1,22 +1,48 @@
 return {
   {
-    'navarasu/onedark.nvim',
+    'eldritch-theme/eldritch.nvim',
     lazy = false,
     priority = 1000,
     config = function()
-      require('onedark').setup {
-        style = 'cool',
-        colors = {
-          bg0 = '#282A36',
-          bg1 = '#343746',
-          bg2 = '#3a3d4d',
-          bg3 = '#44475A',
-          bg_d = '#21222C',
-        },
-      }
-      require('onedark').load()
+      require('eldritch').setup()
+
+      -- eldritch is a tokyonight fork; its statusline/winbar and mini.statusline
+      -- section groups kept tokyonight's slate grays instead of the eldritch palette
+      local function patch_statusline_hl()
+        local set = function(group, opts) vim.api.nvim_set_hl(0, group, opts) end
+
+        set('StatusLine', { fg = '#abb4da', bg = '#212337' })
+        set('WinBar', { link = 'StatusLine' })
+
+        set('MiniStatuslineFilename', { fg = '#abb4da', bg = '#323449' })
+      end
+
+      vim.api.nvim_create_autocmd('ColorScheme', {
+        pattern = 'eldritch',
+        callback = patch_statusline_hl,
+      })
+
+      vim.cmd.colorscheme 'eldritch'
     end,
   },
+  -- {
+  --   'navarasu/onedark.nvim',
+  --   lazy = false,
+  --   priority = 1000,
+  --   config = function()
+  --     require('onedark').setup {
+  --       style = 'cool',
+  --       colors = {
+  --         bg0 = '#282A36',
+  --         bg1 = '#343746',
+  --         bg2 = '#3a3d4d',
+  --         bg3 = '#44475A',
+  --         bg_d = '#21222C',
+  --       },
+  --     }
+  --     require('onedark').load()
+  --   end,
+  -- },
 
   {
     'folke/which-key.nvim',
