@@ -1,14 +1,33 @@
+local logo = [[
+⠀⠀⠀⠀⠀⠀⠀⣠⡤⠶⡄⠀⠀⠀⠀⠀⠀⠀⢠⠶⣦⣀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⢀⣴⣿⡟⠀⠈⣀⣾⣝⣯⣿⣛⣷⣦⡀⠀⠈⢿⣿⣦⡀⠀⠀⠀⠀
+⠀⠀⠀⣴⣿⣿⣿⡇⠀⢼⣿⣽⣿⢻⣿⣻⣿⣟⣷⡄⠀⢸⣿⣿⣾⣄⠀⠀⠀
+⠀⠀⣞⣿⣿⣿⣿⣷⣤⣸⣟⣿⣿⣻⣯⣿⣿⣿⣿⣀⣴⣿⣿⣿⣿⣯⣆⠀⠀
+⠀⡼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣜⡆⠀
+⢠⣟⣯⣿⣿⣿⣷⢿⣫⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣬⣟⠿⣿⣿⣿⣿⡷⣾⠀
+⢸⣯⣿⣿⡏⠙⡇⣾⣟⣿⡿⢿⣿⣿⣿⣿⣿⢿⣟⡿⣿⠀⡟⠉⢹⣿⣿⢿⡄
+⢸⣯⡿⢿⠀⠀⠱⢈⣿⢿⣿⡿⣏⣿⣿⣿⣿⣿⣿⣿⣿⣀⠃⠀⢸⡿⣿⣿⡇
+⢸⣿⣇⠈⢃⣴⠟⠛⢉⣸⣇⣹⣿⣿⠚⡿⣿⣉⣿⠃⠈⠙⢻⡄⠎⠀⣿⡷⠃
+⠈⡇⣿⠀⠀⠻⣤⠠⣿⠉⢻⡟⢷⣝⣷⠉⣿⢿⡻⣃⢀⢤⢀⡏⠀⢠⡏⡼⠀
+⠀⠘⠘⡅⠀⣔⠚⢀⣉⣻⡾⢡⡾⣻⣧⡾⢃⣈⣳⢧⡘⠤⠞⠁⠀⡼⠁⠀⠀
+⠀⠀⠀⠸⡀⠀⢠⡎⣝⠉⢰⠾⠿⢯⡘⢧⡧⠄⠀⡄⢻⠀⠀⠀⢰⠁⠀⠀⠀
+⠀⠀⠀⠀⠁⠀⠈⢧⣈⠀⠘⢦⠀⣀⠇⣼⠃⠰⣄⣡⠞⠀⠀⠀⠀⠀⠀⠀⠀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⢤⠼⠁⠀⠀⠳⣤⡼⠀⠀⠀⠀⠀⠀
+    ]]
+
 return {
   'folke/snacks.nvim',
   priority = 1000,
   lazy = false,
   init = function()
-    local set_indent_hl = function()
+    local set_hl = function()
       vim.api.nvim_set_hl(0, 'SnacksIndentDim', { fg = '#353b45', nocombine = true })
       vim.api.nvim_set_hl(0, 'SnacksIndentScopeDim', { fg = '#454c59', nocombine = true })
+      vim.api.nvim_set_hl(0, 'SnacksDashboardHeader', { fg = '#37f499' })
+      vim.api.nvim_set_hl(0, 'SnacksDashboardFortune', { fg = '#a48cf2' })
     end
-    set_indent_hl()
-    vim.api.nvim_create_autocmd('ColorScheme', { callback = set_indent_hl })
+    set_hl()
+    vim.api.nvim_create_autocmd('ColorScheme', { callback = set_hl })
   end,
   ---@type snacks.Config
   opts = {
@@ -19,6 +38,25 @@ return {
       },
     },
     bigfile = { enabled = true },
+    dashboard = {
+      enabled = true,
+      width = 80,
+      preset = {
+        header = logo,
+      },
+      sections = {
+        { section = 'header' },
+        -- Plain text rather than a `terminal` section: that one runs a real pty
+        -- job, so Neovim appends "[Process exited 0]" unless the output is
+        -- served from cache, and its `height` is fixed padding rather than a max.
+        function()
+          local out = vim.fn.system { 'fortune', '-s' }
+          if vim.v.shell_error ~= 0 then return nil end
+          return { text = { vim.trim(out), hl = 'SnacksDashboardFortune' }, align = 'center', padding = 1 }
+        end,
+        { section = 'startup' },
+      },
+    },
     explorer = { enabled = true },
     gitbrowse = { enabled = true },
     terminal = {
@@ -150,6 +188,7 @@ return {
     { '<leader>uC', function() Snacks.picker.colorschemes() end, desc = 'Colorschemes' },
     { '<c-/>', function() Snacks.terminal() end, mode = { 'n', 't' }, desc = 'Toggle Terminal' },
     { '<c-_>', function() Snacks.terminal() end, mode = { 'n', 't' }, desc = 'which_key_ignore' },
+    { '<C-\\>', function() Snacks.terminal(nil, { win = { position = 'float' } }) end, mode = { 'n', 't' }, desc = 'Toggle Floating Terminal' },
     {
       '<leader>N',
       desc = 'Neovim News',

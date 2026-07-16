@@ -8,6 +8,7 @@ return {
   build = 'cargo build --release -p fff-nvim',
   cmd = { 'FFFScan' },
   opts = {
+    prompt = '🦑 ',
     prompt_vim_mode = true,
   },
   keys = {

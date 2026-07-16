@@ -86,6 +86,17 @@ return {
         desc = 'DiffViewOpen: Open commit diff to working tree (+ uncommited)',
       },
       {
+        '<leader>gh',
+        '<cmd>DiffviewFileHistory %<cr>',
+        desc = 'DiffView: current file history',
+      },
+      {
+        '<leader>gh',
+        ":'<,'>DiffviewFileHistory %<cr>",
+        mode = 'v',
+        desc = 'DiffView: line range history',
+      },
+      {
         '<leader>gm',
         '<cmd>DiffviewOpen main...HEAD<cr>',
         desc = 'DiffViewOpen: Open diff to main',

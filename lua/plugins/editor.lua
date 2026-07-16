@@ -1,3 +1,66 @@
+-- A softer backdrop just for the definition jump, so it reads differently from
+-- a plain flash (which has no backdrop). Blends Comment toward Normal so the
+-- dim is gentle rather than abrupt. Re-derived on every colorscheme change.
+local function set_flash_def_backdrop()
+  local function blend(fg, bg, alpha)
+    if not (fg and bg) then return nil end
+    local fr, fgc, fb = math.floor(fg / 65536) % 256, math.floor(fg / 256) % 256, fg % 256
+    local br, bgc, bb = math.floor(bg / 65536) % 256, math.floor(bg / 256) % 256, bg % 256
+    return string.format(
+      '#%02x%02x%02x',
+      math.floor(fr * alpha + br * (1 - alpha) + 0.5),
+      math.floor(fgc * alpha + bgc * (1 - alpha) + 0.5),
+      math.floor(fb * alpha + bb * (1 - alpha) + 0.5)
+    )
+  end
+  local comment = vim.api.nvim_get_hl(0, { name = 'Comment', link = false }).fg
+  local normal = vim.api.nvim_get_hl(0, { name = 'Normal', link = false }).fg
+  -- 0.55 -> a bit brighter than a comment, well short of full text = subtle dim
+  local fg = blend(comment, normal, 0.55)
+  if fg then vim.api.nvim_set_hl(0, 'FlashDefBackdrop', { fg = fg }) end
+end
+set_flash_def_backdrop()
+vim.api.nvim_create_autocmd('ColorScheme', { callback = set_flash_def_backdrop })
+
+-- Flash: jump to a match, then LSP go-to-definition on the landing spot.
+-- Falls back to references when there is no definition, or the cursor is
+-- already sitting on the definition.
+local function flash_jump_definition()
+  require('flash').jump {
+    highlight = {
+      backdrop = true,
+      groups = { backdrop = 'FlashDefBackdrop' },
+    },
+    action = function(match, state)
+      state:hide()
+      vim.api.nvim_set_current_win(match.win)
+      vim.api.nvim_win_set_cursor(match.win, match.pos)
+
+      local bufnr = vim.api.nvim_win_get_buf(match.win)
+      local clients = vim.lsp.get_clients { bufnr = bufnr, method = 'textDocument/definition' }
+      if #clients == 0 then return Snacks.picker.lsp_references() end
+
+      local client = clients[1]
+      local params = vim.lsp.util.make_position_params(match.win, client.offset_encoding)
+      client:request('textDocument/definition', params, function(err, result)
+        local locs = (not err and result) and (vim.islist(result) and result or { result }) or {}
+        if vim.tbl_isempty(locs) then return Snacks.picker.lsp_references() end
+
+        -- already at the definition? -> references instead
+        local cur = vim.api.nvim_win_get_cursor(0)
+        local cur_uri = vim.uri_from_bufnr(0)
+        for _, loc in ipairs(locs) do
+          local uri = loc.uri or loc.targetUri
+          local range = loc.range or loc.targetSelectionRange
+          if uri == cur_uri and range and range.start.line + 1 == cur[1] then return Snacks.picker.lsp_references() end
+        end
+
+        Snacks.picker.lsp_definitions()
+      end, bufnr)
+    end,
+  }
+end
+
 return {
   { 'NMAC427/guess-indent.nvim', event = { 'BufReadPre', 'BufNewFile' }, opts = {} },
 
@@ -7,11 +70,27 @@ return {
     'folke/flash.nvim',
     event = 'VeryLazy',
     ---@type Flash.Config
-    opts = {},
-    -- stylua: ignore
+    opts = {
+      highlight = {
+        backdrop = false,
+      },
+    },
     keys = {
-      { "<c-;>", mode = { "n", "x", "o" }, function() require("flash").jump() end, desc = "Flash" },
-      { "S", mode = { "n", "x", "o" }, function() require("flash").treesitter() end, desc = "Flash Treesitter" },
+      {
+        '<c-;>',
+        mode = { 'n', 'x', 'o' },
+        function()
+          require('flash').jump {
+            highlight = {
+              backdrop = true,
+              groups = { backdrop = 'FlashDefBackdrop' },
+            },
+          }
+        end,
+        desc = 'Flash',
+      },
+      { 'S', mode = { 'n', 'x', 'o' }, function() require('flash').treesitter() end, desc = 'Flash Treesitter' },
+      { '<C-S-;>', mode = 'n', flash_jump_definition, desc = 'Flash jump to definition' },
     },
   },
 
@@ -39,9 +118,7 @@ return {
           ['<C-j>'] = false,
           ['<M-h>'] = 'actions.select_split',
           ['<C-t>'] = {
-            callback = function()
-              Snacks.terminal(nil, { cwd = oil.get_current_dir() })
-            end,
+            callback = function() Snacks.terminal(nil, { cwd = oil.get_current_dir() }) end,
             desc = 'oil: open terminal in dir',
           },
           gs = {
@@ -95,7 +172,6 @@ return {
 
       set({ 'n', 'x' }, '<C-n>', function() mc.matchAddCursor(1) end)
       set({ 'n', 'x' }, '<C-S-n>', function() mc.matchSkipCursor(1) end)
-      set({ 'n', 'x' }, '<C-S-x>', function() mc.matchSkipCursor(1) end)
       set({ 'n', 'x' }, '<C-p>', function() mc.matchAddCursor(-1) end)
       set({ 'n', 'x' }, '<C-S-p>', function() mc.matchSkipCursor(-1) end)
       set({ 'n', 'x' }, '<leader><C-n>', mc.matchAllAddCursors)
@@ -180,7 +256,11 @@ return {
                 local q = function(s) return s and string.format('%q', s) or 'nil' end
                 entries[#entries + 1] = string.format(
                   '{file=%q,line=%d,condition=%s,log_message=%s,hit_condition=%s}',
-                  fname, b.line, q(b.condition), q(b.logMessage), q(b.hitCondition)
+                  fname,
+                  b.line,
+                  q(b.condition),
+                  q(b.logMessage),
+                  q(b.hitCondition)
                 )
               end
             end
