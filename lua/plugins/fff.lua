@@ -2,14 +2,19 @@
 -- Snacks.picker.smart() previously held this key — disabled in snacks.lua.
 return {
   'dmtrKovalenko/fff.nvim',
-  -- Only the fff-nvim cdylib (fff.rust) is loaded by nvim; building the whole
-  -- workspace pulls fff-core's default `zlob` feature, which needs Zig. Scope to
-  -- the plugin crate to skip that dependency.
-  build = 'cargo build --release -p fff-nvim',
   cmd = { 'FFFScan' },
+
+  build = function()
+    -- downloads a prebuilt binary or falls back to cargo build
+    require('fff.download').download_or_build_binary()
+  end,
   opts = {
     prompt = '🦑 ',
     prompt_vim_mode = true,
+    debug = {
+      enabled = true,
+      show_scores = true,
+    },
   },
   keys = {
     { '<leader><space>', function() require('fff').find_files() end, desc = 'Find Files (fff)' },
