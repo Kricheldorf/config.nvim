@@ -12,7 +12,7 @@ return {
     prompt = '🦑 ',
     prompt_vim_mode = true,
     debug = {
-      enabled = true,
+      enabled = false,
       show_scores = true,
     },
   },

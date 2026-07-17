@@ -25,6 +25,28 @@ return {
       vim.cmd.colorscheme 'eldritch'
     end,
   },
+
+  -- -- onedark + eldritch bg = one dark abyss muhahahah
+  -- {
+  --   'navarasu/onedark.nvim',
+  --   lazy = false,
+  --   priority = 1000,
+  --   config = function()
+  --     require('onedark').setup {
+  --       style = 'cool',
+  --       colors = {
+  --         -- eldritch.nvim backgrounds
+  --         bg0 = '#212337', -- bg
+  --         bg1 = '#292e42', -- bg_highlight
+  --         bg2 = '#323449',
+  --         bg3 = '#414868', -- terminal_black
+  --         bg_d = '#171928', -- bg_dark
+  --       },
+  --     }
+  --     require('onedark').load()
+  --   end,
+  -- },
+
   -- {
   --   'navarasu/onedark.nvim',
   --   lazy = false,
