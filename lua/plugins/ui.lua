@@ -3,8 +3,89 @@ return {
     'eldritch-theme/eldritch.nvim',
     lazy = false,
     priority = 1000,
+    dependencies = { 'navarasu/onedark.nvim' },
     config = function()
-      require('eldritch').setup()
+      -- Keep eldritch for all UI chrome, but recolor buffer *code* with the
+      -- onedark "cool" palette. Read onedark's palette module directly (pure
+      -- data, no setup/side effects) and feed it into eldritch's on_highlights.
+      local od = require('onedark.palette').cool
+
+      require('eldritch').setup {
+        on_highlights = function(hl)
+          -- merge onto eldritch's existing group so italic styles survive;
+          -- clear any link so the fg actually takes effect
+          local function set(group, color)
+            local h = vim.tbl_extend('force', {}, hl[group] or {})
+            h.link = nil
+            h.fg = color
+            hl[group] = h
+          end
+
+          -- Legacy syntax groups (captures linking to these inherit for free)
+          set('Comment', od.grey)
+          set('String', od.green)
+          set('Character', od.orange)
+          set('Number', od.orange)
+          set('Float', od.orange)
+          set('Boolean', od.orange)
+          set('Type', od.yellow)
+          set('Structure', od.yellow)
+          set('StorageClass', od.yellow)
+          set('Typedef', od.yellow)
+          set('Identifier', od.red)
+          set('Macro', od.red)
+          set('Special', od.red)
+          set('Constant', od.cyan)
+          set('PreProc', od.purple)
+          set('PreCondit', od.purple)
+          set('Include', od.purple)
+          set('Keyword', od.purple)
+          set('Define', od.purple)
+          set('Exception', od.purple)
+          set('Conditional', od.purple)
+          set('Statement', od.purple)
+          set('Label', od.purple)
+          set('Function', od.blue)
+          set('Title', od.cyan)
+          set('Tag', od.green)
+          set('Delimiter', od.light_grey)
+          -- Todo has a yellow bg in eldritch; drop it so onedark's red fg reads
+          hl.Todo = { fg = od.red }
+
+          -- Treesitter captures where onedark diverges from the legacy cascade
+          set('@constant', od.orange)
+          set('@constant.builtin', od.orange)
+          set('@function.builtin', od.cyan)
+          set('@function.macro', od.cyan)
+          set('@operator', od.fg)
+          set('@keyword.operator', od.purple)
+          set('@variable', od.fg)
+          set('@variable.member', od.cyan)
+          set('@property', od.cyan)
+          set('@variable.parameter', od.red)
+          set('@module.builtin', od.orange)
+          set('@constructor', od.yellow)
+          set('@string.escape', od.red)
+          set('@string.regexp', od.orange)
+          set('@string.documentation', od.green)
+          set('@punctuation.bracket', od.light_grey)
+          set('@punctuation.delimiter', od.light_grey)
+          set('@punctuation.special', od.red)
+          set('@type.builtin', od.orange)
+          set('@label', od.red)
+          set('@tag.attribute', od.yellow)
+          set('@tag.delimiter', od.purple)
+          set('@markup.list', od.red)
+          set('@markup.list.checked', od.green)
+          set('@markup.list.unchecked', od.red)
+          set('@markup.link', od.blue)
+          set('@comment.note', od.blue)
+          set('@comment.hint', od.blue)
+          set('@comment.info', od.blue)
+          set('@comment.warning', od.yellow)
+          set('@comment.todo', od.purple)
+        end,
+      }
 
       -- eldritch is a tokyonight fork; its statusline/winbar and mini.statusline
       -- section groups kept tokyonight's slate grays instead of the eldritch palette
