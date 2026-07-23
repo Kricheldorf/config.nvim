@@ -13,7 +13,7 @@ return {
     prompt_vim_mode = true,
     debug = {
       enabled = false,
-      show_scores = true,
+      show_scores = false,
     },
   },
   keys = {

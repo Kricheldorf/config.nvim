@@ -66,6 +66,26 @@ return {
         eslint = {
           settings = { workingDirectories = { mode = 'auto' } },
         },
+        vtsls = {
+          -- vtsls is the VS Code / Zed TypeScript server wrapper: full multi-project
+          -- management + cross-project find-references. Root at the monorepo top
+          -- (nx.json) so its tsserver discovers and loads every NX project, matching
+          -- how VS Code/Zed open the workspace. tsconfig path mappings pull lib
+          -- source into each app program, so grr on a lib symbol finds app consumers.
+          root_dir = function(bufnr, on_dir)
+            local fname = vim.api.nvim_buf_get_name(bufnr)
+            local start = fname ~= '' and fname or vim.uv.cwd()
+            on_dir(
+              vim.fs.root(start, { 'nx.json' })
+                or vim.fs.root(start, { 'tsconfig.json', 'jsconfig.json', 'package.json', '.git' })
+            )
+          end,
+          settings = {
+            -- Big monorepo in one program => bump tsserver heap (default 3072 MB).
+            typescript = { tsserver = { maxTsServerMemory = 8192 } },
+            javascript = { tsserver = { maxTsServerMemory = 8192 } },
+          },
+        },
         lua_ls = {
           root_markers = { '.luarc.json', '.luarc.jsonc', '.luacheckrc', '.stylua.toml', 'stylua.toml', 'selene.toml', 'selene.yml', '.git', 'lua' },
           -- Workspace library is provided on-demand by lazydev.nvim, so no giant
@@ -102,13 +122,6 @@ return {
         { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
       },
     },
-  },
-
-  {
-    'pmizio/typescript-tools.nvim',
-    ft = { 'javascript', 'javascriptreact', 'typescript', 'typescriptreact' },
-    dependencies = { 'nvim-lua/plenary.nvim', 'neovim/nvim-lspconfig' },
-    opts = {},
   },
 
   {

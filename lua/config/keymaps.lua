@@ -67,6 +67,27 @@ vim.keymap.set('n', '<leader>cr', '<cmd>LspRestart<cr>', { desc = '[C]ode: LSP [
 
 vim.keymap.set('n', '<leader>gq', '<cmd>DiffQF<cr>', { desc = 'Git: branch diff (vs main) -> quickfix' })
 
+-- New scratch file in same directory as current buffer
+local function new_file(ext)
+  local dir = vim.fn.expand '%:p:h'
+  if dir == '' then dir = vim.fn.getcwd() end
+  local suffix = (ext and ext ~= '') and ('.' .. ext) or ''
+  local path = dir .. '/scratch' .. suffix
+  local i = 1
+  while vim.fn.filereadable(path) == 1 or vim.fn.bufexists(path) == 1 do
+    i = i + 1
+    path = dir .. '/scratch' .. i .. suffix
+  end
+  vim.cmd.edit(vim.fn.fnameescape(path))
+end
+
+vim.keymap.set('n', '<leader>bn', function()
+  vim.ui.input({ prompt = 'Extension: ', default = vim.fn.expand '%:e' }, function(ext)
+    if ext == nil then return end
+    new_file((ext:gsub('^%.', '')))
+  end)
+end, { desc = '[B]uffer: [N]ew scratch file (same dir + ext)' })
+
 vim.keymap.set('n', '<leader>yr', function()
   local abs = vim.fn.expand '%:p'
   local root = vim.fn.systemlist({ 'git', '-C', vim.fn.expand '%:p:h', 'rev-parse', '--show-toplevel' })[1]

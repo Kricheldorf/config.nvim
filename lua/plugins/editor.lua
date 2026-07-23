@@ -224,6 +224,25 @@ return {
           { pattern = '(.*)%.spec%.tsx$', target = '%1.tsx' },
           { pattern = '(.*)%.ts$', target = '%1.spec.ts' },
           { pattern = '(.*)%.tsx$', target = '%1.spec.tsx' },
+          -- i18n locale files: cycle en -> nl -> he -> en
+          { pattern = '(.*)/en%.json$', target = '%1/nl.json' },
+          { pattern = '(.*)/nl%.json$', target = '%1/he.json' },
+          { pattern = '(.*)/he%.json$', target = '%1/en.json' },
+        },
+        hooks = {
+          -- Land on the same line number when jumping between locale files
+          -- (e.g. en.json -> nl.json). Other jumps keep default behavior.
+          onOpenFile = function(filename, _)
+            local is_locale = function(name) return name:match '^%a%a%.json$' ~= nil end
+            local src = vim.fn.expand '%:t'
+            local tgt = vim.fn.fnamemodify(filename, ':t')
+            if not (is_locale(src) and is_locale(tgt)) then return true end
+
+            local line = vim.fn.line '.'
+            vim.cmd('edit ' .. vim.fn.fnameescape(filename))
+            vim.api.nvim_win_set_cursor(0, { math.min(line, vim.fn.line '$'), 0 })
+            return false -- we opened it ourselves
+          end,
         },
         style = {
           border = 'solid',
