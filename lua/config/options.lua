@@ -5,6 +5,9 @@ vim.o.mouse = 'a'
 
 vim.o.showmode = false
 
+-- single global statusline; stays visible when a floating terminal has focus
+vim.o.laststatus = 3
+
 vim.schedule(function() vim.o.clipboard = 'unnamedplus' end)
 
 vim.o.breakindent = true

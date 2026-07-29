@@ -74,6 +74,11 @@ return {
       highlight = {
         backdrop = false,
       },
+      modes = {
+        -- f/F/t/T: highlight the matches, but keep syntax colors on everything
+        -- else (flash dims the whole buffer here by default)
+        char = { highlight = { backdrop = false } },
+      },
     },
     keys = {
       {

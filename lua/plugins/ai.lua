@@ -35,11 +35,18 @@ return {
         open_in_new_tab = true,
       },
       terminal = {
-        split_width_percentage = 0.50,
         provider = 'snacks',
         ---@module "snacks"
         ---@type snacks.win.Config|{}
         snacks_win_opts = {
+          position = 'float',
+          width = 0.9,
+          height = 0.9,
+          border = 'rounded',
+          backdrop = false,
+          -- mini.statusline skips floats; set it so the global bar (laststatus=3)
+          -- keeps mini content while the terminal has focus
+          wo = { statusline = '%!v:lua.MiniStatusline.active()' },
           keys = {
             claude_hide = {
               toggle_key,
