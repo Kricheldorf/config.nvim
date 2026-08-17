@@ -1,5 +1,31 @@
 local toggle_key = '<C-,>'
 
+-- Inside herdr, run Claude in a real herdr pane (agent detection, labels,
+-- persistence) instead of an embedded nvim terminal. The WebSocket/IDE
+-- integration still works: claudecode.nvim's env vars are forwarded to the
+-- pane via `herdr pane split --env`, so diffs/sends land back in this nvim.
+local in_herdr = vim.env.HERDR_ENV == '1'
+
+local function herdr_external_cmd(cmd, env)
+  local env_flags = {}
+  for k, v in pairs(env) do
+    env_flags[#env_flags + 1] = '--env ' .. vim.fn.shellescape(k .. '=' .. tostring(v))
+  end
+  local script = table.concat({
+    -- reuse: focus an existing claude pane in this tab instead of splitting again
+    [[existing=$(herdr agent list | jq -r --arg tab "$HERDR_TAB_ID" '.result.agents[] | select(.agent == "claude" and .tab_id == $tab) | .pane_id' | head -n1)]],
+    [[if [ -n "$existing" ]; then exec herdr agent focus "$existing"; fi]],
+    'pane=$(herdr pane split --current --direction right --focus --cwd '
+      .. vim.fn.shellescape(vim.fn.getcwd())
+      .. ' '
+      .. table.concat(env_flags, ' ')
+      .. [[ | jq -r '.result.pane.pane_id')]],
+    [[[ -n "$pane" ] || exit 1]],
+    'herdr pane run "$pane" ' .. vim.fn.shellescape(cmd),
+  }, '\n')
+  return { 'sh', '-c', script }
+end
+
 return {
   {
     'coder/claudecode.nvim',
@@ -34,7 +60,10 @@ return {
       diff_opts = {
         open_in_new_tab = true,
       },
-      terminal = {
+      terminal = in_herdr and {
+        provider = 'external',
+        provider_opts = { external_terminal_cmd = herdr_external_cmd },
+      } or {
         provider = 'snacks',
         ---@module "snacks"
         ---@type snacks.win.Config|{}
