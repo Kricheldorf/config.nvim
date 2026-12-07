@@ -4,3 +4,6 @@ test.sh
 nvim
 
 spell/
+
+# kulala-core binary: 108 MB, over GitHub's file limit. Back it up separately.
+vendor/kulala-core/

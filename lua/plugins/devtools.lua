@@ -1,8 +1,14 @@
 return {
   {
-    'mistweaverco/kulala.nvim',
-    version = '*',
+    -- Vendored at v6.29.0 (232a993): later versions need a license token for a closed-source
+    -- kulala-core. vendor/kulala.nvim also carries the prebuilt tree-sitter parser and queries.
+    dir = vim.fn.stdpath 'config' .. '/vendor/kulala.nvim',
+    name = 'kulala.nvim',
     opts = {
+      kulala_core = {
+        -- kulala-core 0.37.0, Linux x86-64. Gitignored (108 MB); with `path` set nothing is downloaded.
+        path = vim.fn.stdpath 'config' .. '/vendor/kulala-core/kulala-core',
+      },
       default_env = 'local',
       ui = {
         scratchpad_default_contents = {

@@ -88,12 +88,22 @@ vim.keymap.set('n', '<leader>bn', function()
   end)
 end, { desc = '[B]uffer: [N]ew scratch file (same dir + ext)' })
 
-vim.keymap.set('n', '<leader>yr', function()
+vim.keymap.set({ 'n', 'x' }, '<leader>yr', function()
   local abs = vim.fn.expand '%:p'
   local root = vim.fn.systemlist({ 'git', '-C', vim.fn.expand '%:p:h', 'rev-parse', '--show-toplevel' })[1]
+  local path
   if vim.v.shell_error == 0 and root and root ~= '' and abs:sub(1, #root) == root then
-    vim.fn.setreg('+', abs:sub(#root + 2))
+    path = abs:sub(#root + 2)
   else
-    vim.fn.setreg('+', vim.fn.expand '%:.')
+    path = vim.fn.expand '%:.'
   end
-end, { desc = 'Yank git-root-relative path' })
+  local mode = vim.fn.mode()
+  if mode == 'v' or mode == 'V' or mode == '\22' then
+    local s, e = vim.fn.line 'v', vim.fn.line '.'
+    if s > e then s, e = e, s end
+    path = path .. ':' .. (s == e and s or (s .. '-' .. e))
+    vim.api.nvim_feedkeys(vim.keycode '<Esc>', 'n', false)
+  end
+  vim.fn.setreg('+', path)
+  vim.notify('Yanked ' .. path)
+end, { desc = 'Yank git-root-relative path (with line range in visual)' })

@@ -177,6 +177,38 @@ return {
     { '<leader>si', function() Snacks.picker.icons() end, desc = 'Icons' },
     { '<leader>sj', function() Snacks.picker.jumps() end, desc = 'Jumps' },
     { '<leader>sk', function() Snacks.picker.keymaps() end, desc = 'Keymaps' },
+    -- keymaps run, commands land on cmdline, pickers open
+    {
+      '<leader>?',
+      function()
+        local sources = { 'commands', 'keymaps', 'pickers' }
+        local badges = {
+          { ' cmd  ', 'Function' },
+          { '󰌌 key  ', 'Keyword' },
+          { '󰈞 pick ', 'Type' },
+        }
+        local configs = require 'snacks.picker.config.sources'
+        Snacks.picker.pick {
+          multi = sources,
+          title = 'Command Palette',
+          -- custom format replaces multi's per-source one, so prefix a badge and delegate
+          format = function(item, picker)
+            local ret = { badges[item.source_id] }
+            vim.list_extend(ret, Snacks.picker.format[configs[sources[item.source_id]].format](item, picker))
+            return ret
+          end,
+          -- snacks folds `confirm` into actions before building the multi dispatcher,
+          -- so per-source confirms are lost (falls back to `jump`); dispatch here
+          confirm = function(picker, item, action)
+            if not item then return end
+            local confirm = configs[sources[item.source_id]].confirm
+            if type(confirm) == 'string' then confirm = require('snacks.picker.actions')[confirm] end
+            return confirm(picker, item, action)
+          end,
+        }
+      end,
+      desc = 'Command Palette',
+    },
     { '<leader>sl', function() Snacks.picker.loclist() end, desc = 'Location List' },
     { '<leader>sm', function() Snacks.picker.marks() end, desc = 'Marks' },
     { '<leader>sM', function() Snacks.picker.man() end, desc = 'Man Pages' },

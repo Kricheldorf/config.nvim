@@ -63,20 +63,23 @@ return {
       ---@type table<string, vim.lsp.Config>
       local servers = {
         pyright = {},
+        marksman = {},
         eslint = {
           settings = { workingDirectories = { mode = 'auto' } },
         },
         vtsls = {
           -- vtsls is the VS Code / Zed TypeScript server wrapper: full multi-project
           -- management + cross-project find-references. Root at the monorepo top
-          -- (nx.json) so its tsserver discovers and loads every NX project, matching
-          -- how VS Code/Zed open the workspace. tsconfig path mappings pull lib
-          -- source into each app program, so grr on a lib symbol finds app consumers.
+          -- (nx.json, pnpm-workspace.yaml or turbo.json) so its tsserver discovers and
+          -- loads every project, matching how VS Code/Zed open the workspace. In NX,
+          -- tsconfig path mappings pull lib source into each app program; in a pnpm
+          -- workspace, tsconfig project references do. Either way grr on a lib symbol
+          -- finds app consumers only when the server is rooted at the top.
           root_dir = function(bufnr, on_dir)
             local fname = vim.api.nvim_buf_get_name(bufnr)
             local start = fname ~= '' and fname or vim.uv.cwd()
             on_dir(
-              vim.fs.root(start, { 'nx.json' })
+              vim.fs.root(start, { 'nx.json', 'pnpm-workspace.yaml', 'turbo.json' })
                 or vim.fs.root(start, { 'tsconfig.json', 'jsconfig.json', 'package.json', '.git' })
             )
           end,
